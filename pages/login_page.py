@@ -1,0 +1,20 @@
+
+from config.config import BASE_URL
+
+
+class LoginPage:
+
+    def __init__(self, page):
+        self.page = page
+
+        self.username = page.locator("#user-name")
+        self.password = page.locator("#password")
+        self.login_button = page.locator("#login-button")
+
+    def navigate(self):
+        self.page.goto(BASE_URL)
+
+    def login(self, username, password):
+        self.username.fill(username)
+        self.password.fill(password)
+        self.login_button.click()

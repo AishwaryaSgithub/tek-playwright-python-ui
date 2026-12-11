@@ -1,0 +1,1 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="0" skipped="0" tests="1" time="8.770" timestamp="2026-12-08T19:53:17.195479-08:00" hostname="LAPTOP-5LR8LBN5"><testcase classname="tests.test_checkout" name="test_saucedemo_end_to_end_checkout[chromium]" time="8.666" /></testsuite></testsuites>
