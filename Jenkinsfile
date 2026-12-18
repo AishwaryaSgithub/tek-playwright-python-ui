@@ -1,72 +1,57 @@
 
 pipeline {
-
     agent any
 
-    options {
-        timestamps()
+    triggers {
+        // Check GitHub for code changes every hour
+        //pollSCM('H H 1 * *')
+        pollSCM('H * * * *')
+
+        // Execute tests every Sunday
+        //cron('H H * * 0')
     }
 
     stages {
-
         stage('Checkout Code') {
             steps {
-                echo 'Checking out code from GitHub'
                 checkout scm
             }
         }
 
-        stage('Setup Python Environment') {
+        stage('Setup Python') {
             steps {
-                sh '''
-                    python3 -m venv .venv
-                    .venv/bin/python -m pip install --upgrade pip
-                    .venv/bin/python -m pip install -r requirements.txt
+                bat '''
+                    python -m venv venv
+                    venv\\Scripts\\python.exe -m pip install -r requirements.txt
                 '''
             }
         }
 
-        stage('Install Playwright Browser') {
+        stage('Install Browser') {
             steps {
-                sh '''
-                    .venv/bin/python -m playwright install --with-deps chromium
+                bat '''
+                    venv\\Scripts\\playwright.exe install chromium
                 '''
             }
         }
 
-        stage('Run Pytest Automation') {
+        stage('Run Tests') {
             steps {
-                sh '''
-                    mkdir -p reports
-                    .venv/bin/python -m pytest
+                bat '''
+                    if not exist reports mkdir reports
+                    venv\\Scripts\\python.exe -m pytest
                 '''
             }
         }
     }
 
     post {
-
         always {
-
-            echo 'Publishing test results'
-
-            junit(
-                testResults: 'reports/junit.xml',
+            junit testResults: 'reports/junit.xml',
                 allowEmptyResults: true
-            )
 
-            archiveArtifacts(
-                artifacts: 'reports/*.html',
+            archiveArtifacts artifacts: 'reports/*.html',
                 allowEmptyArchive: true
-            )
-        }
-
-        success {
-            echo 'Automation execution completed successfully!'
-        }
-
-        failure {
-            echo 'Automation execution failed. Check the console output.'
         }
     }
 }
