@@ -10,27 +10,39 @@ pipeline {
 
         stage('Checkout Code') {
             steps {
+                echo 'Checking out source code'
                 checkout scm
             }
         }
 
-        stage('Setup Python') {
+        stage('Verify Python') {
             steps {
                 bat '''
-                    echo Checking Python 3.12
-                    py -3.12 --version
+                    echo Checking Python installation
+                    where python
+                    python --version
                     if errorlevel 1 exit /b 1
+                '''
+            }
+        }
 
-                    echo Creating virtual environment
+        stage('Setup Python Environment') {
+            steps {
+                bat '''
+                    echo Creating Python virtual environment
+
                     if exist venv rmdir /s /q venv
 
-                    py -3.12 -m venv venv
+                    python -m venv venv
                     if errorlevel 1 exit /b 1
 
                     echo Upgrading pip
-                    venv\\Scripts\\python.exe -m pip install --upgrade pip
 
-                    echo Installing requirements
+                    venv\\Scripts\\python.exe -m pip install --upgrade pip
+                    if errorlevel 1 exit /b 1
+
+                    echo Installing project dependencies
+
                     venv\\Scripts\\python.exe -m pip install --no-cache-dir -r requirements.txt
                     if errorlevel 1 exit /b 1
                 '''
@@ -40,36 +52,35 @@ pipeline {
         stage('Verify Dependencies') {
             steps {
                 bat '''
-                    echo Checking Python version
+                    echo Verifying Python packages
+
                     venv\\Scripts\\python.exe --version
 
-                    echo Checking greenlet
-                    venv\\Scripts\\python.exe -c "import greenlet; print('Greenlet:', greenlet.__version__)"
+                    venv\\Scripts\\python.exe -c "import pytest, playwright, greenlet; print('All dependencies imported successfully')"
                     if errorlevel 1 exit /b 1
 
-                    echo Checking Playwright
-                    venv\\Scripts\\python.exe -c "from playwright.sync_api import sync_playwright; print('Playwright import successful')"
-                    if errorlevel 1 exit /b 1
-
-                    echo Checking dependencies
                     venv\\Scripts\\python.exe -m pip check
                     if errorlevel 1 exit /b 1
                 '''
             }
         }
 
-        stage('Install Browser') {
+        stage('Install Playwright Browser') {
             steps {
                 bat '''
+                    echo Installing Chromium browser
+
                     venv\\Scripts\\python.exe -m playwright install chromium
                     if errorlevel 1 exit /b 1
                 '''
             }
         }
 
-        stage('Run Tests') {
+        stage('Run Pytest Automation') {
             steps {
                 bat '''
+                    echo Executing SauceDemo automation tests
+
                     if not exist reports mkdir reports
 
                     venv\\Scripts\\python.exe -m pytest
@@ -81,6 +92,8 @@ pipeline {
 
     post {
         always {
+            echo 'Publishing test results'
+
             junit testResults: 'reports/junit.xml',
                   allowEmptyResults: true
 
@@ -93,7 +106,7 @@ pipeline {
         }
 
         failure {
-            echo 'Automation failed. Check console output.'
+            echo 'Automation execution failed. Check console output.'
         }
     }
 }
